@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>舆情情感分析 - 演示文稿</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.07);
+      --accent: #6c63ff;
+      --accent-light: #8b83ff;
+      --accent-glow: rgba(108, 99, 255, 0.3);
+      --gold: #f0c27f;
+      --gold-light: #f5d89a;
+      --text-primary: #f0f0f5;
+      --text-secondary: rgba(240, 240, 245, 0.65);
+      --text-muted: rgba(240, 240, 245, 0.4);
+      --border: rgba(255, 255, 255, 0.08);
+      --positive: #4ade80;
+      --negative: #f87171;
+      --neutral: #fbbf24;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ===== Slide Container ===== */
+    .slides-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 60px 80px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      pointer-events: none;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      z-index: 10;
+    }
+
+    .slide.prev {
+      opacity: 0;
+      transform: translateY(-30px);
+    }
+
+    /* ===== Background Effects ===== */
+    .slide::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(108, 99, 255, 0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 80%, rgba(240, 194, 127, 0.04) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide>* {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== Typography ===== */
+    .slide-number {
+      position: absolute;
+      top: 30px;
+      right: 40px;
+      font-size: 13px;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      font-weight: 300;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      margin-bottom: 16px;
+      padding: 6px 16px;
+      border: 1px solid rgba(108, 99, 255, 0.3);
+      border-radius: 20px;
+      background: rgba(108, 99, 255, 0.08);
+    }
+
+    h1 {
+      font-size: 52px;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 20px;
+      background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.7) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    h2 {
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 24px;
+      background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.75) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    h3 {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      font-size: 20px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      font-weight: 300;
+      max-width: 800px;
+    }
+
+    p,
+    li {
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--text-secondary);
+    }
+
+    /* ===== Cover Slide ===== */
+    .cover {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .cover h1 {
+      font-size: 64px;
+      margin-bottom: 12px;
+    }
+
+    .cover .divider-line {
+      width: 80px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      margin: 24px auto;
+      border-radius: 2px;
+    }
+
+    .cover .cover-sub {
+      font-size: 18px;
+      color: var(--text-muted);
+      letter-spacing: 4px;
+      font-weight: 300;
+    }
+
+    /* ===== Cards ===== */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(108, 99, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 16px;
+      background: rgba(108, 99, 255, 0.12);
+      border: 1px solid rgba(108, 99, 255, 0.2);
+    }
+
+    .card h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    /* ===== Timeline ===== */
+    .timeline {
+      display: flex;
+      gap: 24px;
+      margin-top: 28px;
+    }
+
+    .timeline-item {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+    }
+
+    .timeline-item:nth-child(1)::before {
+      background: linear-gradient(90deg, #6c63ff, #8b83ff);
+    }
+
+    .timeline-item:nth-child(2)::before {
+      background: linear-gradient(90deg, #f0c27f, #f5d89a);
+    }
+
+    .timeline-item:nth-child(3)::before {
+      background: linear-gradient(90deg, #4ade80, #86efac);
+    }
+
+    .timeline-phase {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .timeline-item:nth-child(1) .timeline-phase {
+      color: var(--accent-light);
+    }
+
+    .timeline-item:nth-child(2) .timeline-phase {
+      color: var(--gold);
+    }
+
+    .timeline-item:nth-child(3) .timeline-phase {
+      color: var(--positive);
+    }
+
+    .timeline-item h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .timeline-item p {
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* ===== Stats ===== */
+    .stats-row {
+      display: flex;
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 42px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .stat-number.accent {
+      color: var(--accent-light);
+    }
+
+    .stat-number.gold {
+      color: var(--gold);
+    }
+
+    .stat-number.green {
+      color: var(--positive);
+    }
+
+    .stat-number.red {
+      color: var(--negative);
+    }
+
+    .stat-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* ===== Bar Chart ===== */
+    .bar-chart {
+      margin-top: 24px;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .bar-label {
+      width: 100px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: right;
+      padding-right: 16px;
+      flex-shrink: 0;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 32px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      padding-left: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      transition: width 1s ease;
+    }
+
+    .bar-fill.positive {
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+    }
+
+    .bar-fill.neutral {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+    }
+
+    .bar-fill.negative {
+      background: linear-gradient(90deg, #dc2626, #f87171);
+    }
+
+    /* ===== Phase Cards ===== */
+    .phase-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .phase-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phase-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+    }
+
+    .phase-card.before::after {
+      background: linear-gradient(90deg, var(--positive), #86efac);
+    }
+
+    .phase-card.during::after {
+      background: linear-gradient(90deg, var(--negative), #fca5a5);
+    }
+
+    .phase-card.after::after {
+      background: linear-gradient(90deg, var(--neutral), #fde68a);
+    }
+
+    .phase-card .phase-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .phase-card.before .phase-title {
+      color: var(--positive);
+    }
+
+    .phase-card.during .phase-title {
+      color: var(--negative);
+    }
+
+    .phase-card.after .phase-title {
+      color: var(--neutral);
+    }
+
+    .phase-card .phase-count {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .phase-card p {
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* ===== Quote Block ===== */
+    .quote-block {
+      background: var(--bg-card);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      padding: 20px 24px;
+      margin: 12px 0;
+    }
+
+    .quote-block .quote-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-light);
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .quote-block .quote-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      font-style: italic;
+    }
+
+    .quote-block .quote-result {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .quote-result.pos {
+      color: var(--positive);
+    }
+
+    .quote-result.neg {
+      color: var(--negative);
+    }
+
+    .quote-result.neu {
+      color: var(--neutral);
+    }
+
+    /* ===== List Styles ===== */
+    .feature-list {
+      list-style: none;
+      margin-top: 16px;
+    }
+
+    .feature-list li {
+      padding: 10px 0 10px 28px;
+      position: relative;
+      font-size: 15px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feature-list li:last-child {
+      border-bottom: none;
+    }
+
+    .feature-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* ===== Two Column ===== */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      margin-top: 20px;
+    }
+
+    .col-block h3 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: var(--accent-light);
+    }
+
+    .col-block p,
+    .col-block li {
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    /* ===== Evolution Arrow ===== */
+    .evolution-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 28px 0;
+      flex-wrap: wrap;
+    }
+
+    .evo-step {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 24px;
+      text-align: center;
+      min-width: 180px;
+    }
+
+    .evo-step .evo-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .evo-step .evo-value {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .evo-arrow {
+      font-size: 24px;
+      color: var(--text-muted);
+    }
+
+    /* ===== Navigation ===== */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 56px;
+      background: rgba(10, 10, 15, 0.9);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      z-index: 100;
+    }
+
+    .nav-progress {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-bar {
+      width: 200px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 300;
+      min-width: 60px;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    /* ===== End Slide ===== */
+    .end-slide {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .end-slide h1 {
+      font-size: 56px;
+      margin-bottom: 16px;
+    }
+
+    /* ===== Scrollbar ===== */
+    .slide::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .slide::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .slide::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 900px) {
+      .slide {
+        padding: 40px 32px;
+      }
+
+      h1 {
+        font-size: 36px;
+      }
+
+      h2 {
+        font-size: 28px;
+      }
+
+      .cover h1 {
+        font-size: 42px;
+      }
+
+      .timeline,
+      .phase-cards,
+      .stats-row,
+      .two-col {
+        grid-template-columns: 1fr;
+        flex-direction: column;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ===== Animations ===== */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .slide.active .section-tag {
+      animation: fadeInUp 0.5s 0.1s both;
+    }
+
+    .slide.active h1,
+    .slide.active h2 {
+      animation: fadeInUp 0.5s 0.2s both;
+    }
+
+    .slide.active .subtitle {
+      animation: fadeInUp 0.5s 0.3s both;
+    }
+
+    .slide.active .cards-grid,
+    .slide.active .timeline,
+    .slide.active .stats-row,
+    .slide.active .phase-cards,
+    .slide.active .two-col,
+    .slide.active .bar-chart,
+    .slide.active .feature-list,
+    .slide.active .quote-block,
+    .slide.active .evolution-flow {
+      animation: fadeInUp 0.5s 0.4s both;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="slides-wrapper">
+
+    <!-- ==================== SLIDE 0: Cover ==================== -->
+    <div class="slide cover active" data-index="0">
+      <div class="section-tag">SENTIMENT ANALYSIS</div>
+      <h1>舆情情感分析</h1>
+      <div class="divider-line"></div>
+      <p class="cover-sub">技术现状 · 核心方法 · 实操案例 · 未来趋势</p>
+    </div>
+
+    <!-- ==================== SLIDE 1: 调研概述 ==================== -->
+    <div class="slide" data-index="1">
+      <span class="slide-number">01</span>
+      <div class="section-tag">PART 01</div>
+      <h2>调研概述</h2>
+      <p class="subtitle">舆情情感分析是社会计算与网络舆情分析领域的核心技术</p>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-icon">🔍</div>
+          <h3>技术基础</h3>
+          <p>依托自然语言处理、深度学习、数据挖掘等技术，对社交媒体、新闻评论、论坛帖子及短视频弹幕等海量网络文本与多模态数据进行自动解析</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎯</div>
+          <h3>核心目标</h3>
+          <p>精准识别文本、图像、音频、视频中蕴含的主观情感、立场态度、情绪极性与情感强度</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>应用价值</h3>
+          <p>实现网络舆情的智能化感知、量化分析与趋势预判，为公共治理与企业决策提供数据支撑</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 2: 技术发展现状 ==================== -->
+    <div class="slide" data-index="2">
+      <span class="slide-number">02</span>
+      <div class="section-tag">PART 02</div>
+      <h2>技术发展现状</h2>
+      <p class="subtitle">历经二十余年迭代发展，从规则匹配、统计分析演进为深度学习、大模型驱动、多模态融合的智能分析体系</p>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-phase">第一阶段</div>
+          <h3>情感词典规则方法</h3>
+          <p>依托人工构建的情感词典，匹配正负向情感词汇、语气词、否定词，通过权重累加判断情感极性。无需训练数据，但准确率普遍低于 75%</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-phase">第二阶段</div>
+          <h3>传统机器学习方法</h3>
+          <p>通过 TF-IDF、词袋模型提取特征，依托朴素贝叶斯、SVM 等模型完成情感分类。泛化能力显著提升，但特征提取依赖人工</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-phase">第三阶段</div>
+          <h3>深度学习与大模型</h3>
+          <p>依托 LSTM、BERT、Transformer 等模型自动挖掘深层语义，结合 LLM 与多模态融合，准确率提升至 95% 以上</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 3: 行业应用现状 ==================== -->
+    <div class="slide" data-index="3">
+      <span class="slide-number">03</span>
+      <div class="section-tag">PART 02</div>
+      <h2>行业应用现状</h2>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-number accent">92%+</div>
+          <div class="stat-label">LLM 驱动系统准确率</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number gold">180条/秒</div>
+          <div class="stat-label">单卡数据处理效率</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number green">200+</div>
+          <div class="stat-label">细粒度情感标签</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number red">53种</div>
+          <div class="stat-label">多语种覆盖能力</div>
+        </div>
+      </div>
+      <div class="two-col" style="margin-top:28px;">
+        <div class="col-block">
+          <h3>✦ 核心能力突破</h3>
+          <ul class="feature-list">
+            <li>准确率突破 90%，较传统方法提升显著</li>
+            <li>多模态融合：文本 + 图像 + 视频联动分析</li>
+            <li>细粒度情感识别，解析具体维度</li>
+            <li>行业定制化解决方案普及</li>
+          </ul>
+        </div>
+        <div class="col-block">
+          <h3>✦ 现存挑战</h3>
+          <ul class="feature-list">
+            <li>复杂语境误判：反讽、方言识别准确率 &lt;85%</li>
+            <li>多语种覆盖不足，非中文准确率下降 20%-30%</li>
+            <li>LLM 幻觉问题，金融场景幻觉率达 18%</li>
+            <li>数据安全顾虑，超 60% 政务项目要求本地部署</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 4: 核心技术 ==================== -->
+    <div class="slide" data-index="4">
+      <span class="slide-number">04</span>
+      <div class="section-tag">PART 03</div>
+      <h2>核心技术与工具</h2>
+      <p class="subtitle">涵盖数据预处理、特征提取、情感建模、结果优化、舆情追踪全流程</p>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>文本预处理</h3>
+          <p>中文分词、停用词过滤、特殊符号去除、错别字修正、表情符号解析、短句合并</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>情感特征提取</h3>
+          <p>TF-IDF、Word2Vec 浅层特征 → BERT、RoBERTa 动态词向量，文本转 Token</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧠</div>
+          <h3>情感分类建模</h3>
+          <p>词典匹配法 → 机器学习分类法 → 大模型微调法（当前行业主流）</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎬</div>
+          <h3>多模态融合</h3>
+          <p>融合 NLP + CV + 语音处理，对文本、图像、表情、语调等多维度信息融合分析</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📈</div>
+          <h3>舆情热点追踪</h3>
+          <p>结合话题聚类与时序分析，全周期追踪热点事件，监测情感动态变化与传播规律</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 5: 案例背景 ==================== -->
+    <div class="slide" data-index="5">
+      <span class="slide-number">05</span>
+      <div class="section-tag">PART 04 · CASE STUDY</div>
+      <h2>"鹅腿阿姨"舆情案例</h2>
+      <p class="subtitle">2026年6月现象级网络舆情事件 —— "指鸭为鹅"信任危机</p>
+      <div class="two-col" style="margin-top:24px;">
+        <div class="col-block">
+          <h3>事件经过</h3>
+          <p>摊主陈秀凤长期以"秘制鹅腿"为招牌面向清北高校学生售卖小吃，凭借亲民人设走红全网。2026年6月9日，被网友举报鹅腿实为鸭腿，本人承认原材料为鸭腿，市场监管部门介入核查，舆论瞬间反转。</p>
+        </div>
+        <div class="col-block">
+          <h3>技术选型</h3>
+          <ul class="feature-list">
+            <li>核心模型：阿里云 DashScope API · qwen-turbo</li>
+            <li>开发语言：Python 3.12+ · uv 包管理</li>
+            <li>数据来源：知乎、抖音、微博、小红书</li>
+            <li>数据规模：11,703 条评论数据</li>
+            <li>运行环境：普通台式机 CPU，无需 GPU</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 6: 实操流程 ==================== -->
+    <div class="slide" data-index="6">
+      <span class="slide-number">06</span>
+      <div class="section-tag">PART 04 · WORKFLOW</div>
+      <h2>实操流程</h2>
+      <div class="cards-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="card">
+          <div class="card-icon">01</div>
+          <h3>数据爬取与预处理</h3>
+          <p>爬取知乎、抖音、微博、小红书评论数据 → Pandas 转换 CSV → 数据清洗（去空白、去重、过滤无效字符）→ 事件阶段标注 → 最终 11,703 条有效评论</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">02</div>
+          <h3>模型推理标注</h3>
+          <p>构建专业提示词 → 三分类体系（正面1/中性0/负面-1）→ 批量处理（每批50条）→ 断点续跑机制 → 总耗时约 24.6 分钟</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">03</div>
+          <h3>舆情演化分析</h3>
+          <p>按事件阶段分组统计 → 对比事件前后情感变化 → 识别舆情反转关键节点 → 提取典型评论验证模型能力</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 7: 整体情感分布 ==================== -->
+    <div class="slide" data-index="7">
+      <span class="slide-number">07</span>
+      <div class="section-tag">PART 04 · RESULTS</div>
+      <h2>整体情感分布结果</h2>
+      <p class="subtitle">对全部 11,703 条评论进行情感分析</p>
+      <div class="stats-row" style="margin-top:28px;">
+        <div class="stat-box">
+          <div class="stat-number red">50.6%</div>
+          <div class="stat-label">负面评论占比</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number gold">38.1%</div>
+          <div class="stat-label">中性评论占比</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number green">11.3%</div>
+          <div class="stat-label">正面评论占比</div>
+        </div>
+      </div>
+      <div class="bar-chart" style="margin-top:32px;">
+        <div class="bar-row">
+          <span class="bar-label">负面</span>
+          <div class="bar-track">
+            <div class="bar-fill negative" style="width:50.6%">50.6%</div>
+          </div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">中性</span>
+          <div class="bar-track">
+            <div class="bar-fill neutral" style="width:38.1%">38.1%</div>
+          </div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">正面</span>
+          <div class="bar-track">
+            <div class="bar-fill positive" style="width:11.3%">11.3%</div>
+          </div>
+        </div>
+      </div>
+      <p style="margin-top:20px; font-size:15px; color:var(--text-secondary);">负面与中性评论合计占比接近 <strong
+          style="color:var(--negative)">89%</strong>，舆情整体偏向负面态势，公众对事件持质疑和批评态度为主。</p>
+    </div>
+
+    <!-- ==================== SLIDE 8: 分阶段演化 ==================== -->
+    <div class="slide" data-index="8">
+      <span class="slide-number">08</span>
+      <div class="section-tag">PART 04 · EVOLUTION</div>
+      <h2>分阶段舆情情感演化</h2>
+      <div class="phase-cards">
+        <div class="phase-card before">
+          <div class="phase-title">事件前</div>
+          <div class="phase-count">1,964 条</div>
+          <p>正面评论占比高达 <strong style="color:var(--positive)">42.9%</strong>，凭借亲民人设积累大量好评，舆情以中性讨论和正面追捧为主</p>
+        </div>
+        <div class="phase-card during">
+          <div class="phase-title">事件期间</div>
+          <div class="phase-count">9,610 条</div>
+          <p>负面评论飙升至 <strong style="color:var(--negative)">50.6%</strong>，正面骤降至 4.9%，较事件前下降 38 个百分点，舆论迅速反转</p>
+        </div>
+        <div class="phase-card after">
+          <div class="phase-title">事件后</div>
+          <div class="phase-count">49 条</div>
+          <p>情感趋于平缓，中性客观讨论为主 <strong style="color:var(--neutral)">61.2%</strong>，负面情绪有所回落但仍高于事件前</p>
+        </div>
+      </div>
+      <div class="evolution-flow">
+        <div class="evo-step">
+          <div class="evo-label">事件前</div>
+          <div class="evo-value" style="color:var(--positive)">正面主导</div>
+        </div>
+        <span class="evo-arrow">→</span>
+        <div class="evo-step">
+          <div class="evo-label">事件期间</div>
+          <div class="evo-value" style="color:var(--negative)">负面爆发</div>
+        </div>
+        <span class="evo-arrow">→</span>
+        <div class="evo-step">
+          <div class="evo-label">事件后</div>
+          <div class="evo-value" style="color:var(--neutral)">中性回归</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 9: 复杂语义识别 ==================== -->
+    <div class="slide" data-index="9">
+      <span class="slide-number">09</span>
+      <div class="section-tag">PART 04 · VALIDATION</div>
+      <h2>复杂语义识别验证</h2>
+      <p class="subtitle">验证大模型对反讽、隐喻、口语化表达等复杂语义场景的识别能力</p>
+      <div style="margin-top:20px;">
+        <div class="quote-block">
+          <div class="quote-label">正面情感示例</div>
+          <div class="quote-text">"今天华子各个群都在讨论抢鹅腿，几个鹅腿群里人数和消息数量蹭蹭蹭上涨，真的抢疯了，根本抢不到，供不应求"</div>
+          <div class="quote-result pos">✓ 模型标注：正面 —— "真的挺好吃""抢疯了""供不应求"体现高度认可</div>
+        </div>
+        <div class="quote-block" style="border-left-color: var(--negative);">
+          <div class="quote-label" style="color:var(--negative);">负面情感示例</div>
+          <div class="quote-text">"透明经营打破信任壁垒，当预制菜争议、价格套路泛滥时，劳动者的'现场制作''用料透明'成为稀缺品"</div>
+          <div class="quote-result neg">✗ 模型标注：负面 —— 表达对产品虚假的不满和讽刺</div>
+        </div>
+        <div class="quote-block" style="border-left-color: var(--neutral);">
+          <div class="quote-label" style="color:var(--neutral);">中性情感示例</div>
+          <div class="quote-text">评论中客观陈述事实、提出问题、转发链接等无明显情感倾向的内容</div>
+          <div class="quote-result neu">— 模型标注：中性 —— 准确区分非情感表达</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 10: 技术实现 - 特征提取 ==================== -->
+    <div class="slide" data-index="10">
+      <span class="slide-number">10</span>
+      <div class="section-tag">PART 04 · TECHNICAL IMPLEMENTATION</div>
+      <h2>技术实现：特征提取方法</h2>
+      <p class="subtitle">三种特征提取方法的具体实现与代码逻辑</p>
+      <div class="cards-grid" style="grid-template-columns: repeat(3, 1fr); margin-top:20px;">
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>TF-IDF特征提取</h3>
+          <p style="font-size:13px; line-height:1.6;">
+            <strong>实现逻辑：</strong><br>
+            1. 使用jieba分词对中文评论进行分词处理<br>
+            2. 构建TfidfVectorizer，设置max_features=1000<br>
+            3. 计算每个词的TF-IDF权重（词频×逆文档频率）<br>
+            4. 输出11,703×1000维的稀疏矩阵<br><br>
+            <strong>代码核心：</strong><br>
+            <code
+              style="font-size:11px; color:var(--accent-light);">vectorizer = TfidfVectorizer(max_features=1000)</code><br>
+            <code
+              style="font-size:11px; color:var(--accent-light);">tfidf_matrix = vectorizer.fit_transform(texts)</code>
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔤</div>
+          <h3>Word2Vec词向量</h3>
+          <p style="font-size:13px; line-height:1.6;">
+            <strong>实现逻辑：</strong><br>
+            1. jieba分词后，训练Word2Vec模型（vector_size=100）<br>
+            2. 对每条评论，提取所有词的词向量<br>
+            3. 计算词向量的平均值作为句子向量<br>
+            4. 输出11,703×100维的密集向量<br><br>
+            <strong>代码核心：</strong><br>
+            <code
+              style="font-size:11px; color:var(--accent-light);">model = Word2Vec(sentences, vector_size=100)</code><br>
+            <code
+              style="font-size:11px; color:var(--accent-light);">sentence_vec = np.mean([model.wv[w] for w in words])</code>
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧠</div>
+          <h3>BERT深度特征</h3>
+          <p style="font-size:13px; line-height:1.6;">
+            <strong>实现逻辑：</strong><br>
+            1. 加载本地bert-base-chinese模型<br>
+            2. 使用tokenizer对文本编码（max_length=128）<br>
+            3. 通过BERT模型提取[CLS] token的隐藏层输出<br>
+            4. 输出500×768维的深度语义特征<br><br>
+            <strong>代码核心：</strong><br>
+            <code style="font-size:11px; color:var(--accent-light);">outputs = model(**inputs)</code><br>
+            <code
+              style="font-size:11px; color:var(--accent-light);">cls_features = outputs.last_hidden_state[:, 0, :]</code>
+          </p>
+        </div>
+      </div>
+      <div class="stats-row" style="margin-top:24px;">
+        <div class="stat-box">
+          <div class="stat-number accent">1.8s</div>
+          <div class="stat-label">TF-IDF耗时</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number gold">2.6s</div>
+          <div class="stat-label">Word2Vec耗时</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number green">29.4s</div>
+          <div class="stat-label">BERT耗时(500条)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 11: 技术实现 - 情感分类方法 ==================== -->
+    <div class="slide" data-index="11">
+      <span class="slide-number">11</span>
+      <div class="section-tag">PART 04 · CLASSIFICATION METHODS</div>
+      <h2>技术实现：情感分类方法</h2>
+      <p class="subtitle">四种分类方法的代码实现与核心算法</p>
+      <div style="margin-top:20px; overflow-y:auto; max-height:600px;">
+        <div class="cards-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="card">
+            <div class="card-icon">📖</div>
+            <h3>词典匹配法</h3>
+            <p style="font-size:12px; line-height:1.6;">
+              <strong>核心算法：</strong>基于情感词典的规则匹配<br><br>
+              <strong>实现步骤：</strong><br>
+              1. 构建正面词表（80+词）和负面词表（80+词）<br>
+              2. 遍历评论文本，统计正面/负面词出现次数<br>
+              3. 检测否定词（"不""没""无"等），反转情感极性<br>
+              4. 比较正负词数，输出情感标签<br><br>
+              <strong>代码片段：</strong><br>
+              <code style="font-size:11px; color:var(--accent-light); display:block; margin:4px 0;">
+              for word in POSITIVE_WORDS:<br>
+              &nbsp;&nbsp;if word in text:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;if has_negation(prefix):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;neg_count += 1<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;else:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pos_count += 1
+              </code>
+              <strong>耗时：</strong>0.3秒 | <strong>一致率：</strong>46.2%
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🤖</div>
+            <h3>机器学习分类法</h3>
+            <p style="font-size:12px; line-height:1.6;">
+              <strong>核心算法：</strong>TF-IDF + SVM/NaiveBayes/RandomForest<br><br>
+              <strong>实现步骤：</strong><br>
+              1. 使用10条标注数据作为训练集<br>
+              2. TF-IDF提取500维特征向量<br>
+              3. 分别训练三个分类器（LinearSVC, MultinomialNB, RandomForest）<br>
+              4. 对11,703条评论进行预测<br><br>
+              <strong>代码片段：</strong><br>
+              <code style="font-size:11px; color:var(--accent-light); display:block; margin:4px 0;">
+              vectorizer = TfidfVectorizer(max_features=500)<br>
+              X_train = vectorizer.fit_transform(train_texts)<br>
+              model = LinearSVC(max_iter=1000)<br>
+              model.fit(X_train, y_train)<br>
+              preds = model.predict(X_test)
+              </code>
+              <strong>耗时：</strong>1.6秒 | <strong>一致率：</strong>11-42%
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🎯</div>
+            <h3>LoRA微调大模型</h3>
+            <p style="font-size:12px; line-height:1.6;">
+              <strong>核心算法：</strong>BERT + LoRA参数高效微调<br><br>
+              <strong>实现步骤：</strong><br>
+              1. 加载bert-base-chinese基础模型<br>
+              2. 添加分类头（num_labels=3）<br>
+              3. 使用LoRA技术微调（仅更新0.5%参数）<br>
+              4. 批量推理（batch_size=64）<br><br>
+              <strong>代码片段：</strong><br>
+              <code style="font-size:11px; color:var(--accent-light); display:block; margin:4px 0;">
+              base_model = AutoModelForSequenceClassification<br>
+              model = PeftModel.from_pretrained(base_model, adapter)<br>
+              outputs = model(**inputs)<br>
+              preds = outputs.logits.argmax(-1)
+              </code>
+              <strong>耗时：</strong>710秒 | <strong>分布：</strong>正面70.9%
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">⚡</div>
+            <h3>大模型API调用</h3>
+            <p style="font-size:12px; line-height:1.6;">
+              <strong>核心算法：</strong>qwen-turbo + 批量提示词工程<br><br>
+              <strong>实现步骤：</strong><br>
+              1. 构建系统提示词（情感分析专家角色）<br>
+              2. 每批10条评论，构建批量提示词<br>
+              3. 调用DashScope API，设置temperature=0.1<br>
+              4. 解析返回的文本格式结果<br><br>
+              <strong>代码片段：</strong><br>
+              <code style="font-size:11px; color:var(--accent-light); display:block; margin:4px 0;">
+              messages = [system_prompt, user_prompt]<br>
+              resp = httpx.post(url, json=payload)<br>
+              content = resp.json()["choices"][0]["message"]["content"]<br>
+              parsed = parse_batch_response(content)
+              </code>
+              <strong>耗时：</strong>24.6分钟 | <strong>准确率：</strong>92%
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 12: 技术实现 - 多模态融合与舆情追踪 ==================== -->
+    <div class="slide" data-index="12">
+      <span class="slide-number">12</span>
+      <div class="section-tag">PART 04 · MULTIMODAL & TRACKING</div>
+      <h2>技术实现：多模态融合与舆情追踪</h2>
+      <div class="two-col" style="margin-top:20px;">
+        <div class="col-block">
+          <h3>🎬 多模态情感融合</h3>
+          <p style="font-size:13px; line-height:1.7;">
+            <strong>实现策略：</strong>晚期融合（Late Fusion）<br><br>
+            <strong>技术细节：</strong><br>
+            1. <strong>文本特征提取：</strong>从API结果提取4维特征<br>
+            &nbsp;&nbsp;&nbsp;- 情感分数（-1/0/1）<br>
+            &nbsp;&nbsp;&nbsp;- 三分类one-hot编码<br><br>
+            2. <strong>图像特征提取：</strong>生成200张模拟图片<br>
+            &nbsp;&nbsp;&nbsp;- 根据情感标签生成不同色调<br>
+            &nbsp;&nbsp;&nbsp;- 提取RGB均值和亮度（4维）<br><br>
+            3. <strong>融合分类器：</strong>RandomForest<br>
+            &nbsp;&nbsp;&nbsp;- 拼接文本+图像特征（8维）<br>
+            &nbsp;&nbsp;&nbsp;- 训练融合分类器<br><br>
+            <strong>代码核心：</strong><br>
+            <code style="font-size:11px; color:var(--accent-light); display:block; margin:4px 0;">
+            text_feat = extract_text_features(api_df)<br>
+            image_feat = extract_image_features(image_df)<br>
+            fused = np.hstack([text_feat, image_feat])<br>
+            clf = RandomForestClassifier(n_estimators=50)<br>
+            clf.fit(fused, labels)
+            </code>
+            <strong>结果：</strong>文本100% | 图像40% | 融合100%
+          </p>
+        </div>
+        <div class="col-block">
+          <h3>📈 舆情热点追踪</h3>
+          <p style="font-size:13px; line-height:1.7;">
+            <strong>实现方法：</strong>时间序列分析 + 话题识别<br><br>
+            <strong>技术细节：</strong><br>
+            1. <strong>时间序列分析：</strong><br>
+            &nbsp;&nbsp;&nbsp;- 按日聚合情感分布<br>
+            &nbsp;&nbsp;&nbsp;- 计算情感变化率<br>
+            &nbsp;&nbsp;&nbsp;- 识别转折点（变化>0.3）<br><br>
+            2. <strong>热点话题识别：</strong><br>
+            &nbsp;&nbsp;&nbsp;- jieba分词 + 停用词过滤<br>
+            &nbsp;&nbsp;&nbsp;- 统计各阶段Top20高频词<br>
+            &nbsp;&nbsp;&nbsp;- 对比话题变化趋势<br><br>
+            3. <strong>传播规律分析：</strong><br>
+            &nbsp;&nbsp;&nbsp;- 按情感分组统计点赞数<br>
+            &nbsp;&nbsp;&nbsp;- 提取Top10高热度评论<br>
+            &nbsp;&nbsp;&nbsp;- 分析平台分布<br><br>
+            <strong>代码核心：</strong><br>
+            <code style="font-size:11px; color:var(--accent-light); display:block; margin:4px 0;">
+            daily = merged.groupby("date").agg(<br>
+            &nbsp;&nbsp;avg_sentiment=("label_value", "mean"),<br>
+            &nbsp;&nbsp;positive_ratio=("label", lambda x: ...)<br>
+            )<br>
+            word_freq = Counter(all_words).most_common(20)
+            </code>
+            <strong>发现：</strong>370个情感转折点 | 话题从"好吃"转向"鸭腿"
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 13: 方法差异分析 ==================== -->
+    <div class="slide" data-index="13">
+      <span class="slide-number">13</span>
+      <div class="section-tag">PART 04 · METHOD COMPARISON</div>
+      <h2>方法差异分析：为什么结果差异如此之大？</h2>
+      <p class="subtitle">四种方法的情感分布对比与差异原因深度剖析</p>
+      <div style="margin-top:20px;">
+        <div style="margin-bottom:20px;">
+          <div style="font-size:15px; font-weight:600; margin-bottom:10px; color:var(--text-primary);">📊 情感分布对比</div>
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; font-size:12px;">
+            <div style="background:var(--bg-card); padding:12px; border-radius:8px;">
+              <div style="font-weight:600; color:var(--accent-light); margin-bottom:8px;">大模型API</div>
+              <div>正面: <span style="color:var(--positive)">11.3%</span></div>
+              <div>中性: <span style="color:var(--neutral)">44.8%</span></div>
+              <div>负面: <span style="color:var(--negative)">44.0%</span></div>
+            </div>
+            <div style="background:var(--bg-card); padding:12px; border-radius:8px;">
+              <div style="font-weight:600; color:var(--accent-light); margin-bottom:8px;">词典匹配法</div>
+              <div>正面: <span style="color:var(--positive)">26.4%</span></div>
+              <div>中性: <span style="color:var(--neutral)">56.7%</span></div>
+              <div>负面: <span style="color:var(--negative)">16.9%</span></div>
+            </div>
+            <div style="background:var(--bg-card); padding:12px; border-radius:8px;">
+              <div style="font-weight:600; color:var(--accent-light); margin-bottom:8px;">机器学习法</div>
+              <div>正面: <span style="color:var(--positive)">99.1%</span></div>
+              <div>中性: <span style="color:var(--neutral)">0.1%</span></div>
+              <div>负面: <span style="color:var(--negative)">0.8%</span></div>
+            </div>
+            <div style="background:var(--bg-card); padding:12px; border-radius:8px;">
+              <div style="font-weight:600; color:var(--accent-light); margin-bottom:8px;">LoRA微调</div>
+              <div>正面: <span style="color:var(--positive)">70.9%</span></div>
+              <div>中性: <span style="color:var(--neutral)">19.7%</span></div>
+              <div>负面: <span style="color:var(--negative)">9.4%</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="cards-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="card">
+            <div class="card-icon">🔍</div>
+            <h3>差异原因分析</h3>
+            <p style="font-size:13px; line-height:1.7;">
+              <strong>1. 词典匹配法（一致率46%）：</strong><br>
+              • 词典覆盖不足：仅80+正面词和80+负面词，无法覆盖网络新词、隐喻表达<br>
+              • 缺乏上下文理解：无法识别"不算好吃""没那么差"等程度修饰<br>
+              • 否定词检测简单：仅检查前2个字符，容易遗漏远距离否定<br><br>
+              <strong>2. 机器学习法（一致率11-42%）：</strong><br>
+              • 训练数据严重不足：仅10条标注数据，无法学习复杂模式<br>
+              • 特征维度受限：TF-IDF仅500维，丢失语义信息<br>
+              • 模型过拟合：小样本训练导致泛化能力差
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-icon">💡</div>
+            <h3>深层原因对比</h3>
+            <p style="font-size:13px; line-height:1.7;">
+              <strong>3. LoRA微调（正面70.9%）：</strong><br>
+              • 训练任务不匹配：adapter是在其他任务上训练的，非情感分类<br>
+              • 分类头随机初始化：新增的classifier层未充分训练<br>
+              • 模型偏向性：BERT预训练时偏向正面分类<br><br>
+              <strong>4. 大模型API（准确率92%）：</strong><br>
+              • 强大的语义理解：能识别反讽、隐喻、口语化表达<br>
+              • 丰富的知识储备：理解"鹅腿阿姨""指鸭为鹅"等背景知识<br>
+              • 专业的提示词工程：系统提示词明确分类标准和输出格式<br>
+              • 批量处理优化：每批10条，减少API调用次数，提高效率
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 14: 案例总结 ==================== -->
+    <div class="slide" data-index="14">
+      <span class="slide-number">14</span>
+      <div class="section-tag">PART 04 · SUMMARY</div>
+      <h2>实操案例总结</h2>
+      <div class="cards-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="card">
+          <div class="card-icon">📋</div>
+          <h3>舆情特征验证</h3>
+          <p>呈现典型舆情反转特征：前期正面口碑 42.9% → 事件期间负面主导 50.6%，符合"信任建立→信任危机→理性回归"经典路径</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚙️</div>
+          <h3>技术选型有效性</h3>
+          <p>大模型 API 批量分析，24.6 分钟完成 11,703 条评论处理，输出格式稳定，解析成功率 100%</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">💡</div>
+          <h3>方法选择建议</h3>
+          <p>词典法适合快速初筛（0.3秒）；机器学习需充足标注数据；LoRA需领域匹配；大模型API精度最高但成本较高</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔬</div>
+          <h3>方法论价值</h3>
+          <p>从数据预处理、特征提取、多模态融合到舆情追踪的完整流程，可作为同类社交媒体舆情分析的标准化操作范式</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 15: 未来趋势 ==================== -->
+    <div class="slide" data-index="15">
+      <span class="slide-number">15</span>
+      <div class="section-tag">PART 05</div>
+      <h2>未来发展趋势</h2>
+      <p class="subtitle">围绕"大模型 + 多模态 + 实时智能 + 安全可信"方向持续演进</p>
+      <div class="cards-grid" style="grid-template-columns: repeat(2, 1fr); margin-top:20px;">
+        <div class="card">
+          <div class="card-icon">🤖</div>
+          <h3>大模型驱动智能化</h3>
+          <p>深度语义理解，精准识别隐喻、反讽、情绪转折，通过领域微调适应政务、金融、教育等场景</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎥</div>
+          <h3>多模态舆情分析</h3>
+          <p>融合文本、图片、短视频、直播、语音等多种形式，NLP + CV + 语音识别统一理解</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>实时化与智能预警</h3>
+          <p>流式数据处理 + 时间序列分析 + 情绪趋势预测，从事后分析转向实时预测与风险提示</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔒</div>
+          <h3>轻量化与隐私保护</h3>
+          <p>模型压缩、知识蒸馏、量化技术降低部署成本，安全计算与本地部署保障数据合规</p>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-icon">🧬</div>
+          <h3>从情感识别走向舆情认知智能</h3>
+          <p>结合知识图谱、智能体（Agent）和因果分析技术，实现事件关联分析、传播路径追踪和趋势预测，从信息统计工具发展为辅助决策的智能分析平台</p>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 16: End ==================== -->
+    <div class="slide end-slide" data-index="16">
+      <div class="section-tag">THANK YOU</div>
+      <h1>感谢观看</h1>
+      <div class="divider-line"
+        style="width:80px;height:3px;background:linear-gradient(90deg,var(--accent),var(--gold));margin:24px auto;border-radius:2px;">
+      </div>
+      <p class="cover-sub">舆情情感分析 · 技术现状与未来展望</p>
+    </div>
+
+  </div>
+
+  <!-- ===== Navigation Bar ===== -->
+  <div class="nav-bar">
+    <div class="nav-progress">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <span class="progress-text" id="progressText">1 / 17</span>
+    </div>
+    <div class="nav-buttons">
+      <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">‹</button>
+      <button class="nav-btn" id="nextBtn" onclick="navigate(1)">›</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    function showSlide(index) {
+      slides.forEach((s, i) => {
+        s.classList.remove('active', 'prev');
+        if (i < index) s.classList.add('prev');
+        if (i === index) s.classList.add('active');
+      });
+      currentSlide = index;
+      document.getElementById('progressFill').style.width = ((index + 1) / totalSlides * 100) + '%';
+      document.getElementById('progressText').textContent = (index + 1) + ' / ' + totalSlides;
+    }
+
+    function navigate(dir) {
+      const next = currentSlide + dir;
+      if (next >= 0 && next < totalSlides) showSlide(next);
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+        e.preventDefault();
+        navigate(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        showSlide(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        showSlide(totalSlides - 1);
+      }
+    });
+
+    // Touch support
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+    document.addEventListener('touchend', (e) => {
+      const diff = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) navigate(diff > 0 ? 1 : -1);
+    });
+
+    // Init progress
+    showSlide(0);
+  </script>
+
+</body>
+
+</html>
