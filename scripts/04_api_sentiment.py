@@ -18,13 +18,29 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from dotenv import load_dotenv
 import httpx
 import pandas as pd
 
+
+def load_env_file(env_path: Path) -> None:
+    """手动加载 .env 文件（避免 python-dotenv 依赖）"""
+    if not env_path.exists():
+        return
+    with open(env_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "=" in line:
+                key, value = line.split("=", 1)
+                key = key.strip()
+                value = value.strip().strip("\"'")
+                os.environ.setdefault(key, value)
+
+
 # 加载 .env 文件
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+load_env_file(BASE_DIR / ".env")
 
 # 路径配置
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -38,7 +54,7 @@ DASHSCOPE_API_KEY = os.environ.get("DASHSCOPE_API_KEY", "")
 DASHSCOPE_BASE_URL = os.environ.get(
     "DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"
 )
-MODEL_NAME = "qwen3-vl-32b-thinking"
+MODEL_NAME = "qwen-plus"  # 默认使用 qwen-plus（快速且适合情感分析）
 
 # 标签映射
 LABEL_MAP = {"正面": 1, "中性": 0, "负面": -1}
@@ -55,10 +71,13 @@ SYSTEM_PROMPT = """你是一个专业的情感分析专家，擅长分析中文�
 - **负面**：表达批评、反对、质疑、不满、愤怒、讽刺等消极情感
 
 ## 输出格式
-你必须严格按照以下 JSON 格式输出，不要添加任何额外文字：
-{"label": "正面/中性/负面", "reason": "简要分析理由（不超过30字）"}
+请逐行输出分析结果，每行格式为：序号|情感标签|分析理由
+例如：
+1|正面|表达对产品的喜爱
+2|中性|客观陈述事实
+3|负面|表达不满和批评
 
-请只输出 JSON，不要输出其他内容。"""
+请严格按照格式输出，不要添加其他文字。"""
 
 
 def call_api(messages: list[dict], max_retries: int = 3) -> Optional[dict]:
@@ -72,13 +91,13 @@ def call_api(messages: list[dict], max_retries: int = 3) -> Optional[dict]:
     payload = {
         "model": MODEL_NAME,
         "messages": messages,
-        "max_tokens": 256,
+        "max_tokens": 8192,  # 足够容纳批量输出的 JSON
         "temperature": 0.1,  # 低温度保证输出稳定
     }
 
     for attempt in range(max_retries):
         try:
-            resp = httpx.post(url, json=payload, headers=headers, timeout=60.0)
+            resp = httpx.post(url, json=payload, headers=headers, timeout=120.0)
             resp.raise_for_status()
             data = resp.json()
             content = data["choices"][0]["message"]["content"]
@@ -132,26 +151,38 @@ def build_batch_prompt(batch: list[dict]) -> str:
         user_prompt += f"评论内容: {item['text']}\n\n"
 
     user_prompt += (
-        "请以 JSON 数组格式输出，每个元素包含 'idx'、'label'、'reason'：\n"
-        '[{"idx": 0, "label": "正面", "reason": "..."}, ...]\n'
-        "请只输出 JSON 数组，不要添加其他文字。"
+        "请逐行输出分析结果，每行格式为：序号|情感标签|分析理由\n"
+        "其中序号为评论的 idx 值，情感标签为 正面/中性/负面。\n"
+        "请严格按照格式输出，不要添加其他文字。"
     )
     return user_prompt
 
 
 def parse_batch_response(content: str) -> Optional[list[dict]]:
-    """解析批量分析的 JSON 数组回复"""
-    # 尝试提取 JSON 数组
-    json_match = re.search(r"\[.*\]", content, re.DOTALL)
-    if json_match:
+    """解析批量分析的文本回复"""
+    results = []
+    for line in content.strip().split("\n"):
+        line = line.strip()
+        if not line or "|" not in line:
+            continue
+        parts = line.split("|", 2)
+        if len(parts) < 2:
+            continue
         try:
-            return json.loads(json_match.group())
-        except json.JSONDecodeError:
-            pass
-    try:
-        return json.loads(content)
-    except json.JSONDecodeError:
-        return None
+            idx = int(parts[0].strip())
+        except ValueError:
+            continue
+        label = parts[1].strip()
+        reason = parts[2].strip() if len(parts) > 2 else ""
+        if label not in LABEL_MAP:
+            continue
+        results.append({
+            "idx": idx,
+            "label": label,
+            "label_value": LABEL_MAP[label],
+            "reason": reason,
+        })
+    return results if results else None
 
 
 def analyze_batch(batch: list[dict]) -> list[dict]:
@@ -248,6 +279,7 @@ def analyze_single(text: str, comment_id: str, phase: str) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="API 情感分析 Agent")
+    parser.add_argument("--model", type=str, default=None, help="指定模型名称（默认 qwen-plus）")
     parser.add_argument("--sample", type=int, default=0, help="仅分析前 N 条（0=全部评论）")
     parser.add_argument("--resume", action="store_true", help="断点续跑")
     parser.add_argument("--batch-size", type=int, default=10, help="每批处理的评论数")
@@ -255,6 +287,11 @@ def main():
         "--single", action="store_true", help="单条模式（每条单独调用API，更精确但更慢）"
     )
     args = parser.parse_args()
+
+    # 允许通过 --model 覆盖模型名称
+    if args.model:
+        global MODEL_NAME
+        MODEL_NAME = args.model
 
     # 验证 API key
     if not DASHSCOPE_API_KEY:
