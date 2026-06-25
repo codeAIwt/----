@@ -148,7 +148,7 @@ def train(args):
         per_device_train_batch_size=batch_size,
         learning_rate=2e-4,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.1,
+        warmup_steps=1,  # 1 warmup step for tiny dataset
         weight_decay=0.01,
         logging_steps=5,
         save_steps=num_train_epochs,  # 只在最后保存
@@ -167,7 +167,6 @@ def train(args):
         model=model,
         args=training_args,
         train_dataset=train_dataset,
-        tokenizer=tokenizer,
         compute_metrics=compute_metrics,
     )
 
