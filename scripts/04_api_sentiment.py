@@ -54,7 +54,7 @@ DASHSCOPE_API_KEY = os.environ.get("DASHSCOPE_API_KEY", "")
 DASHSCOPE_BASE_URL = os.environ.get(
     "DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"
 )
-MODEL_NAME = "qwen-plus"  # 默认使用 qwen-plus（快速且适合情感分析）
+MODEL_NAME = "qwen-turbo"  # 默认使用 qwen-turbo（最快最便宜，适合批量情感分类）
 
 # 标签映射
 LABEL_MAP = {"正面": 1, "中性": 0, "负面": -1}
