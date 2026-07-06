@@ -47,7 +47,6 @@ def prepare_data():
     
     # 为每种方法准备数据
     methods = {
-        "ml": {"train_size": 1500, "description": "机器学习分类（中等样本）"},
         "lora": {"train_size": 500, "description": "LoRA微调（小样本）"},
         "sft": {"train_size": 1000, "description": "SFT监督微调（中等样本）"},
         "rlhf": {"train_size": 800, "description": "RLHF强化学习（中等样本）"},

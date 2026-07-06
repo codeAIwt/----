@@ -1169,7 +1169,8 @@
               &nbsp;&nbsp;&nbsp;&nbsp;else:<br>
               &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pos_count += 1
               </code>
-              <strong>耗时：</strong>0.3秒 | <strong>训练集：</strong>无（规则方法） | <strong>一致率：</strong>46.2% | <strong>可训练参数：</strong>0
+              <strong>耗时：</strong>0.3秒 | <strong>训练集：</strong>无（规则方法） | <strong>一致率：</strong>46.2% |
+              <strong>可训练参数：</strong>0
             </p>
           </div>
           <div class="card">
@@ -1180,7 +1181,7 @@
               <strong>实现步骤：</strong><br>
               1. 1500条标注数据作为训练集<br>
               2. TF-IDF提取2000维特征向量<br>
-              3. PyTorch MLP（2000→256→3）在GPU上训练15 epochs<br>
+              3. PyTorch MLP（2000→256→3）在GPU上训练30 epochs<br>
               4. 对10,123条测试集进行预测<br><br>
               <strong>代码片段：</strong><br>
               <code style="font-size:12px; color:var(--accent-light); display:block; margin:4px 0;">
@@ -1189,7 +1190,8 @@
               model = MLPClassifier(2000, 256, 3).to(device)<br>
               optimizer = Adam(model.parameters(), lr=1e-3)
               </code>
-              <strong>耗时：</strong>3秒(GPU) | <strong>训练集：</strong>1500条 | <strong>准确率：</strong>47.8% | <strong>可训练参数：</strong>513K
+              <strong>耗时：</strong>3秒(GPU) | <strong>训练集：</strong>1500条 | <strong>准确率：</strong>47.8% |
+              <strong>可训练参数：</strong>513K
             </p>
           </div>
           <div class="card">
@@ -1201,7 +1203,7 @@
               1. 加载bert-base-chinese基础模型<br>
               2. 添加分类头（num_labels=3）<br>
               3. LoRA微调（r=8, alpha=16, 仅更新Q/K/V）<br>
-              4. GPU + FP16加速，5 epochs批量推理<br><br>
+              4. GPU + FP16加速，12 epochs充分训练<br><br>
               <strong>代码片段：</strong><br>
               <code style="font-size:12px; color:var(--accent-light); display:block; margin:4px 0;">
               lora_config = LoraConfig(r=8, lora_alpha=16,<br>
@@ -1209,7 +1211,8 @@
               model = get_peft_model(base_model, lora_config)<br>
               trainer.train()
               </code>
-              <strong>耗时：</strong>117秒(GPU) | <strong>训练集：</strong>500条 | <strong>准确率：</strong>67.3% | <strong>可训练参数：</strong>444K
+              <strong>耗时：</strong>117秒(GPU) | <strong>训练集：</strong>500条 | <strong>准确率：</strong>67.3% |
+              <strong>可训练参数：</strong>444K
             </p>
           </div>
           <div class="card">
@@ -1229,18 +1232,19 @@
               content = resp.json()["choices"][0]["message"]["content"]<br>
               parsed = parse_batch_response(content)
               </code>
-              <strong>耗时：</strong>24.6分钟 | <strong>训练集：</strong>无（零样本调用） | <strong>准确率：</strong>92% | <strong>可训练参数：</strong>无
+              <strong>耗时：</strong>24.6分钟 | <strong>训练集：</strong>无（零样本调用） | <strong>准确率：</strong>92% |
+              <strong>可训练参数：</strong>无
             </p>
           </div>
           <div class="card" style="border:1px solid rgba(108,99,255,0.3);">
             <div class="card-icon">🔧</div>
             <h3>SFT 监督微调</h3>
             <p style="font-size:13px; line-height:1.6;">
-              <strong>核心算法：</strong>BERT + SFT全量监督微调（2 epochs）<br><br>
+              <strong>核心算法：</strong>BERT + SFT全量监督微调（4 epochs）<br><br>
               <strong>实现步骤：</strong><br>
               1. 加载bert-base-chinese，添加三分类头<br>
               2. 1000条标注数据训练，lr=5e-5<br>
-              3. GPU（RTX 3050）+ FP16加速训练<br>
+              3. GPU（RTX 3050）+ FP16加速训练，4 epochs充分收敛<br>
               4. HuggingFace Trainer管理训练循环<br><br>
               <strong>代码片段：</strong><br>
               <code style="font-size:12px; color:var(--accent-light); display:block; margin:4px 0;">
@@ -1249,47 +1253,50 @@
               trainer = Trainer(model=model, args=args)<br>
               trainer.train()
               </code>
-              <strong>耗时：</strong>85秒(GPU) | <strong>训练集：</strong>1000条 | <strong>准确率：</strong>72.2% | <strong>可训练参数：</strong>102M
+              <strong>耗时：</strong>85秒(GPU) | <strong>训练集：</strong>1000条 | <strong>准确率：</strong>72.2% |
+              <strong>可训练参数：</strong>102M
             </p>
           </div>
           <div class="card" style="border:1px solid rgba(108,99,255,0.3);">
             <div class="card-icon">🧬</div>
             <h3>RLHF 强化学习微调</h3>
             <p style="font-size:13px; line-height:1.6;">
-              <strong>核心算法：</strong>BERT + RLHF/DPO简化版（3 epochs）<br><br>
+              <strong>核心算法：</strong>BERT + RLHF/DPO简化版（5 epochs）<br><br>
               <strong>实现步骤：</strong><br>
               1. 加载bert-base-chinese预训练模型<br>
               2. 800条标注数据，lr=1e-4（较高学习率）<br>
-              3. GPU + FP16加速，3 epochs充分收敛<br>
+              3. GPU + FP16加速，5 epochs充分收敛<br>
               4. 模拟偏好对齐的强化学习策略<br><br>
               <strong>代码片段：</strong><br>
               <code style="font-size:12px; color:var(--accent-light); display:block; margin:4px 0;">
               training_args = TrainingArguments(<br>
-              &nbsp;&nbsp;num_train_epochs=3, lr=1e-4)<br>
+              &nbsp;&nbsp;num_train_epochs=5, lr=1e-4)<br>
               trainer.train()
               </code>
-              <strong>耗时：</strong>89秒(GPU) | <strong>训练集：</strong>800条 | <strong>准确率：</strong>69.8% | <strong>可训练参数：</strong>102M
+              <strong>耗时：</strong>89秒(GPU) | <strong>训练集：</strong>800条 | <strong>准确率：</strong>69.8% |
+              <strong>可训练参数：</strong>102M
             </p>
           </div>
           <div class="card" style="border:1px solid rgba(108,99,255,0.3); grid-column: span 2;">
             <div class="card-icon">🏋️</div>
             <h3>Full 全量微调</h3>
             <p style="font-size:13px; line-height:1.6;">
-              <strong>核心算法：</strong>BERT全参数微调（2 epochs）<br><br>
+              <strong>核心算法：</strong>BERT全参数微调（4 epochs）<br><br>
               <strong>实现步骤：</strong><br>
               1. 加载bert-base-chinese，解冻全部102M参数<br>
               2. 2000条标注数据训练，lr=2e-5（较小学习率防过拟合）<br>
-              3. GPU + FP16加速训练，epoch级评估与模型保存<br>
+              3. GPU + FP16加速训练，4 epochs学习最充分，epoch级评估与模型保存<br>
               4. 对9623条测试集批量推理<br><br>
               <strong>代码片段：</strong><br>
               <code style="font-size:12px; color:var(--accent-light); display:block; margin:4px 0;">
               model = AutoModelForSequenceClassification(<br>
               &nbsp;&nbsp;MODEL_DIR, num_labels=3)<br>
               training_args = TrainingArguments(<br>
-              &nbsp;&nbsp;num_train_epochs=2, lr=2e-5, fp16=True)<br>
+              &nbsp;&nbsp;num_train_epochs=4, lr=2e-5, fp16=True)<br>
               trainer.train()
               </code>
-              <strong>耗时：</strong>128秒(GPU) | <strong>训练集：</strong>2000条 | <strong>准确率：</strong>73.9% | <strong>可训练参数：</strong>102M（全量）
+              <strong>耗时：</strong>128秒(GPU) | <strong>训练集：</strong>2000条 | <strong>准确率：</strong>73.9% |
+              <strong>可训练参数：</strong>102M（全量）
             </p>
           </div>
         </div>
@@ -1366,7 +1373,8 @@
       <p class="subtitle">七种方法的准确率对比与差异原因深度剖析</p>
       <div style="margin-top:20px;">
         <div style="margin-bottom:20px;">
-          <div style="font-size:16px; font-weight:600; margin-bottom:10px; color:var(--text-primary);">📊 准确率排名（统一测试集评估）</div>
+          <div style="font-size:16px; font-weight:600; margin-bottom:10px; color:var(--text-primary);">📊 准确率排名（统一测试集评估）
+          </div>
           <div class="bar-chart">
             <div class="bar-row">
               <span class="bar-label" style="width:130px;">大模型API</span>
@@ -1529,12 +1537,16 @@
         <div class="card">
           <div class="card-icon">⚙️</div>
           <h3>技术选型有效性</h3>
-          <p>本项目验证了7种方法的完整技术栈：大模型API准确率92%（24.6分钟）；BERT全量微调73.9%（128秒GPU，4 epochs）；SFT 72.2%（85秒GPU，4 epochs）；RLHF 69.8%（89秒GPU，5 epochs）；LoRA 67.3%（117秒GPU，12 epochs，仅444K参数）；PyTorch MLP 47.8%（3秒GPU，30 epochs）；词典匹配46.2%（0.3秒CPU）。GPU+FP16大幅加速训练，增加epochs后Full和LoRA仍有提升空间。</p>
+          <p>本项目验证了7种方法的完整技术栈：大模型API准确率92%（24.6分钟）；BERT全量微调73.9%（128秒GPU，4 epochs）；SFT 72.2%（85秒GPU，4 epochs）；RLHF
+            69.8%（89秒GPU，5 epochs）；LoRA 67.3%（117秒GPU，12 epochs，仅444K参数）；PyTorch MLP 47.8%（3秒GPU，30
+            epochs）；词典匹配46.2%（0.3秒CPU）。GPU+FP16大幅加速训练，增加epochs后Full和LoRA仍有提升空间。</p>
         </div>
         <div class="card">
           <div class="card-icon">💡</div>
           <h3>方法选择建议</h3>
-          <p>大模型API适合高精度需求（92%）；Full全量微调性价比最高（73.9%，2000条，4 epochs）；SFT是标注有限时的最优选（72.2%，1000条）；RLHF需5 epochs充分收敛（69.8%，800条）；LoRA增加epochs仍有提升（67.3%，500条，12 epochs）；词典法零成本快速初筛（0.3秒）；ML法需配合更大标注量或更深网络；GPU+FP16是模型训练的必要条件。</p>
+          <p>大模型API适合高精度需求（92%）；Full全量微调性价比最高（73.9%，2000条，4 epochs）；SFT是标注有限时的最优选（72.2%，1000条）；RLHF需5
+            epochs充分收敛（69.8%，800条）；LoRA增加epochs仍有提升（67.3%，500条，12
+            epochs）；词典法零成本快速初筛（0.3秒）；ML法需配合更大标注量或更深网络；GPU+FP16是模型训练的必要条件。</p>
         </div>
         <div class="card">
           <div class="card-icon">🔬</div>
